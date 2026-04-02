@@ -1,21 +1,16 @@
 import { NextResponse } from "next/server";
 import { PrismaClient } from "../../../generated/prisma/client";
-
 import { PrismaLibSql } from "@prisma/adapter-libsql";
-import { createClient } from "@libsql/client";
-
-const libsql = createClient({
-  url: process.env.DATABASE_URL || "file:dev.db",
-});
-// @ts-ignore: bypass type error
-const adapter = new PrismaLibSql(libsql);
-
-// Ensure a single instance in dev
-const globalForPrisma = global as unknown as { prisma: PrismaClient };
-const prisma = globalForPrisma.prisma || new PrismaClient({ adapter });
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+import path from "path";
 
 export async function POST(req: Request) {
+  const dbPath = path.join(process.cwd(), "dev.db");
+  const adapter = new PrismaLibSql({
+    url: `file:${dbPath}`,
+  });
+  
+  // @ts-ignore
+  const prisma = new PrismaClient({ adapter });
   try {
     const body = await req.json();
     const { name, email, message, score, severity } = body;
